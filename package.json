@@ -1,0 +1,28 @@
+{
+  "name": "blood-management-system",
+  "version": "1.0.0",
+  "description": "A MERN-stack web application for managing blood stock, blood requests,\r donation appointments, users, and notifications.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KrishPrajapati04/blood-management-system.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/KrishPrajapati04/blood-management-system/issues"
+  },
+  "homepage": "https://github.com/KrishPrajapati04/blood-management-system#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.8.0"
+  }
+}

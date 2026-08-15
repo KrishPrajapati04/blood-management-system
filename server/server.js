@@ -1,44 +1,20 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import connectDatabase from "./config/db.js";
+import app from "./app.js";
+import env from "./config/env.js";
 
-dotenv.config();
-
-const app = express();
-
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true,
-  })
-);
-
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Blood Management API is running",
-  });
+const server = app.listen(env.port, () => {
+  console.log(
+    `Server running in ${env.nodeEnv} mode on http://localhost:${env.port}`
+  );
 });
 
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Server is healthy",
-  });
-});
+const shutdown = (signal) => {
+  console.log(`${signal} received. Shutting down gracefully...`);
 
-const PORT = process.env.PORT || 5000;
-
-const startServer = async () => {
-  await connectDatabase();
-
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  server.close(() => {
+    console.log("HTTP server closed.");
+    process.exit(0);
   });
 };
 
-startServer();
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
