@@ -8,3 +8,11 @@ export const restockSchema = z
       .positive("Units to add must be greater than zero"),
   })
   .strict();
+  export const updateMinimumUnitsSchema = z
+  .object({
+    minimumUnits: z
+      .number()
+      .int("Minimum units must be a whole number")
+      .min(0, "Minimum units cannot be negative"),
+  })
+  .strict();

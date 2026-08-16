@@ -79,3 +79,50 @@ export const restockBloodStock = async (req, res, next) => {
     next(error);
   }
 };
+
+export const updateMinimumUnits = async (req, res, next) => {
+  try {
+    const { bloodGroup } = req.params;
+    const { minimumUnits } = req.validatedBody;
+
+    if (!BLOOD_GROUPS.includes(bloodGroup)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid blood group",
+      });
+    }
+
+    const stock = await BloodStock.findOneAndUpdate(
+      {
+        bloodGroup,
+      },
+      {
+        $set: {
+          minimumUnits,
+          lastUpdatedBy: req.user._id,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!stock) {
+      return res.status(404).json({
+        success: false,
+        message: "Blood stock record not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `${bloodGroup} minimum stock threshold updated successfully`,
+      data: {
+        stock,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
