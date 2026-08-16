@@ -1,7 +1,15 @@
 import express from "express";
 
-import { getAllBloodStock } from "../controllers/stockController.js";
+import {
+  getAllBloodStock,
+  restockBloodStock,
+} from "../controllers/stockController.js";
+
 import { protect } from "../middleware/authMiddleware.js";
+import { authorizeRoles } from "../middleware/adminMiddleware.js";
+import { validateRequest } from "../middleware/validateRequest.js";
+import { restockSchema } from "../validators/stockValidator.js";
+
 
 const router = express.Router();
 
@@ -9,6 +17,14 @@ router.get(
   "/",
   protect,
   getAllBloodStock
+);
+
+router.patch(
+  "/:bloodGroup/restock",
+  protect,
+  authorizeRoles("admin"),
+  validateRequest(restockSchema),
+  restockBloodStock
 );
 
 export default router;
