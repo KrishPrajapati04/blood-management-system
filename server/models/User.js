@@ -1,16 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
-const BLOOD_GROUPS = [
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
-];
+import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
 
 const USER_ROLES = ["user", "admin"];
 
