@@ -180,3 +180,77 @@ describe("POST /api/v1/auth/login", () => {
     });
   });
 });
+describe("GET /api/v1/auth/me", () => {
+  it("should return the authenticated user", async () => {
+    const loginResponse = await request(app)
+      .post("/api/v1/auth/login")
+      .send(loginCredentials)
+      .expect(200);
+
+    const token = loginResponse.body.data.accessToken;
+
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+
+    expect(response.body.success).toBe(true);
+
+    expect(response.body.data.user.email).toBe(
+      loginCredentials.email
+    );
+
+    expect(response.body.data.user.password).toBeUndefined();
+  });
+
+  it("should reject a request without a token", async () => {
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .expect(401);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "Authentication required",
+    });
+  });
+
+  it("should reject an invalid token", async () => {
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", "Bearer invalid-token")
+      .expect(401);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "Invalid authentication token",
+    });
+  });
+
+  it("should reject a token when the user account is disabled", async () => {
+    const loginResponse = await request(app)
+      .post("/api/v1/auth/login")
+      .send(loginCredentials)
+      .expect(200);
+
+    const token = loginResponse.body.data.accessToken;
+
+    await User.updateOne(
+      { email: loginCredentials.email },
+      {
+        $set: {
+          isActive: false,
+        },
+      }
+    );
+
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(403);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "This account has been disabled",
+    });
+  });
+});

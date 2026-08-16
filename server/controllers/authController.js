@@ -125,3 +125,22 @@ export const loginUser = async (req, res, next) => {
     next(error);
   }
 };
+export const getCurrentUser = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    data: {
+      user: {
+        id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        phone: req.user.phone,
+        bloodGroup: req.user.bloodGroup,
+        role: req.user.role,
+        isActive: req.user.isActive,
+        lastLoginAt: req.user.lastLoginAt,
+        createdAt: req.user.createdAt,
+        updatedAt: req.user.updatedAt,
+      },
+    },
+  });
+};

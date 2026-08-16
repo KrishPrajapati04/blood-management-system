@@ -15,6 +15,7 @@ const generateAccessToken = (userId) => {
       expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || "1h",
       issuer: "blood-management-api",
       audience: "blood-management-client",
+      algorithm: "HS256",
     }
   );
 };
