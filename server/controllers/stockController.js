@@ -1,5 +1,8 @@
+import mongoose from "mongoose";
+
 import BloodStock from "../models/BloodStock.js";
 import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
+import StockMovement from "../models/StockMovement.js";
 
 export const getAllBloodStock = async (req, res, next) => {
   try {
@@ -31,6 +34,8 @@ export const getAllBloodStock = async (req, res, next) => {
 };
 
 export const restockBloodStock = async (req, res, next) => {
+  const session = await mongoose.startSession();
+
   try {
     const { bloodGroup } = req.params;
     const { unitsToAdd } = req.validatedBody;
@@ -42,41 +47,79 @@ export const restockBloodStock = async (req, res, next) => {
       });
     }
 
-    const stock = await BloodStock.findOneAndUpdate(
-      {
-        bloodGroup,
-      },
-      {
-        $inc: {
-          units: unitsToAdd,
-        },
-        $set: {
-          lastRestockedAt: new Date(),
-          lastUpdatedBy: req.user._id,
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    let updatedStock;
+    let movement;
 
-    if (!stock) {
-      return res.status(404).json({
-        success: false,
-        message: "Blood stock record not found",
-      });
-    }
+    await session.withTransaction(async () => {
+      updatedStock = await BloodStock.findOneAndUpdate(
+        {
+          bloodGroup,
+        },
+        {
+          $inc: {
+            units: unitsToAdd,
+          },
+          $set: {
+            lastRestockedAt: new Date(),
+            lastUpdatedBy: req.user._id,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        }
+      );
+
+      if (!updatedStock) {
+        const error = new Error(
+          "Blood stock record not found"
+        );
+
+        error.statusCode = 404;
+
+        throw error;
+      }
+
+      const createdMovements =
+        await StockMovement.create(
+          [
+            {
+              bloodGroup,
+              type: "RESTOCK",
+              direction: "IN",
+              units: unitsToAdd,
+              balanceAfter: updatedStock.units,
+              performedBy: req.user._id,
+            },
+          ],
+          {
+            session,
+          }
+        );
+
+      movement = createdMovements[0];
+    });
 
     return res.status(200).json({
       success: true,
       message: `${bloodGroup} stock restocked successfully`,
       data: {
-        stock,
+        stock: updatedStock,
+        movement,
       },
     });
   } catch (error) {
+    if (error.statusCode === 404) {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 

@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import request from "supertest";
-import { MongoMemoryServer } from "mongodb-memory-server";
-
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
   afterAll,
   afterEach,
@@ -10,28 +9,34 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
+
 
 import app from "../app.js";
 import User from "../models/User.js";
 import BloodStock from "../models/BloodStock.js";
+import StockMovement from "../models/stockMovement.js";
 import generateAccessToken from "../utils/generateToken.js";
 import { seedBloodStockRecords } from "../utils/seedBloodStockRecords.js";
 
-let mongoServer;
+let mongoReplSet;
 let adminToken;
 let userToken;
 let adminUser;
 
 beforeAll(async () => {
-  process.env.JWT_SECRET =
-    "test-secret-for-restock-tests-123456789";
+  process.env.JWT_SECRET = "test-secret-for-restock-tests-123456789";
 
   process.env.JWT_ACCESS_EXPIRES_IN = "1h";
 
-  mongoServer = await MongoMemoryServer.create();
+  mongoReplSet = await MongoMemoryReplSet.create({
+    replSet: {
+      count: 1,
+    },
+  });
 
-  await mongoose.connect(mongoServer.getUri());
+  await mongoose.connect(mongoReplSet.getUri());
 });
 
 beforeEach(async () => {
@@ -58,6 +63,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
+
+  await StockMovement.deleteMany({});
   await BloodStock.deleteMany({});
   await User.deleteMany({});
 });
@@ -65,8 +73,8 @@ afterEach(async () => {
 afterAll(async () => {
   await mongoose.connection.close();
 
-  if (mongoServer) {
-    await mongoServer.stop();
+  if (mongoReplSet) {
+    await mongoReplSet.stop();
   }
 });
 
@@ -86,9 +94,16 @@ describe("PATCH /api/v1/stocks/:bloodGroup/restock", () => {
 
     expect(response.body.data.stock.units).toBe(10);
 
-    expect(response.body.data.stock.status).toBe(
-      "available"
-    );
+    expect(response.body.data.stock.status).toBe("available");
+    expect(response.body.data.movement.bloodGroup).toBe("O+");
+
+    expect(response.body.data.movement.type).toBe("RESTOCK");
+
+    expect(response.body.data.movement.direction).toBe("IN");
+
+    expect(response.body.data.movement.units).toBe(10);
+
+    expect(response.body.data.movement.balanceAfter).toBe(10);
   });
 
   it("should add units instead of overwriting them", async () => {
@@ -124,9 +139,7 @@ describe("PATCH /api/v1/stocks/:bloodGroup/restock", () => {
       bloodGroup: "A+",
     });
 
-    expect(stock.lastUpdatedBy.toString()).toBe(
-      adminUser._id.toString()
-    );
+    expect(stock.lastUpdatedBy.toString()).toBe(adminUser._id.toString());
 
     expect(stock.lastRestockedAt).not.toBeNull();
   });
@@ -210,11 +223,10 @@ describe("PATCH /api/v1/stocks/:bloodGroup/restock", () => {
         unitsToAdd: 7,
       });
 
-    const [firstResponse, secondResponse] =
-      await Promise.all([
-        firstRequest,
-        secondRequest,
-      ]);
+    const [firstResponse, secondResponse] = await Promise.all([
+      firstRequest,
+      secondRequest,
+    ]);
 
     expect(firstResponse.status).toBe(200);
     expect(secondResponse.status).toBe(200);
@@ -224,5 +236,85 @@ describe("PATCH /api/v1/stocks/:bloodGroup/restock", () => {
     });
 
     expect(stock.units).toBe(17);
+  });
+  it("should create a stock movement audit record", async () => {
+    await request(app)
+      .patch("/api/v1/stocks/O%2B/restock")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        unitsToAdd: 12,
+      })
+      .expect(200);
+
+    const movements = await StockMovement.find({
+      bloodGroup: "O+",
+    });
+
+    expect(movements).toHaveLength(1);
+
+    const movement = movements[0];
+
+    expect(movement.type).toBe("RESTOCK");
+    expect(movement.direction).toBe("IN");
+    expect(movement.units).toBe(12);
+    expect(movement.balanceAfter).toBe(12);
+
+    expect(movement.performedBy.toString()).toBe(adminUser._id.toString());
+  });
+  it("should preserve a history of multiple restocks", async () => {
+    await request(app)
+      .patch("/api/v1/stocks/O%2B/restock")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        unitsToAdd: 10,
+      })
+      .expect(200);
+
+    await request(app)
+      .patch("/api/v1/stocks/O%2B/restock")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        unitsToAdd: 5,
+      })
+      .expect(200);
+
+    const movements = await StockMovement.find({
+      bloodGroup: "O+",
+    }).sort({
+      createdAt: 1,
+    });
+
+    expect(movements).toHaveLength(2);
+
+    expect(movements[0].units).toBe(10);
+    expect(movements[0].balanceAfter).toBe(10);
+
+    expect(movements[1].units).toBe(5);
+    expect(movements[1].balanceAfter).toBe(15);
+  });
+  it("should roll back stock changes if audit creation fails", async () => {
+    vi.spyOn(StockMovement, "create").mockRejectedValueOnce(
+      new Error("Simulated audit failure"),
+    );
+
+    await request(app)
+      .patch("/api/v1/stocks/O%2B/restock")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        unitsToAdd: 10,
+      })
+      .expect(500);
+
+    const stock = await BloodStock.findOne({
+      bloodGroup: "O+",
+    });
+
+    expect(stock.units).toBe(0);
+
+    const movementCount = await StockMovement.countDocuments({
+      bloodGroup: "O+",
+    });
+
+    expect(movementCount).toBe(0);
   });
 });

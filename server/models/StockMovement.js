@@ -103,9 +103,12 @@ stockMovementSchema.set("toJSON", {
   },
 });
 
-const StockMovement = mongoose.model(
-  "StockMovement",
-  stockMovementSchema
-);
+const StockMovement =
+  mongoose.models.StockMovement ||
+  mongoose.model(
+    "StockMovement",
+    stockMovementSchema
+  );
+
 
 export default StockMovement;
