@@ -6,6 +6,8 @@ import {
   notFound,
   errorHandler,
 } from "./middleware/errorMiddleware.js";
+import stockRoutes from "./routes/stockRoutes.js";
+
 
 const app = express();
 
@@ -37,7 +39,7 @@ app.get("/api/health", (req, res) => {
  * API routes
  */
 app.use("/api/v1/auth", authRoutes);
-
+app.use("/api/v1/stocks", stockRoutes);
 /*
  * Error handling
  */

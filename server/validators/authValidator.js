@@ -1,15 +1,6 @@
 import { z } from "zod";
 
-const bloodGroups = [
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
-];
+import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
 
 export const registerSchema = z
   .object({
@@ -38,7 +29,7 @@ export const registerSchema = z
         "Please provide a valid phone number"
       ),
 
-    bloodGroup: z.enum(bloodGroups),
+    bloodGroup: z.enum(BLOOD_GROUPS),
   })
   .strict();
 
