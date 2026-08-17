@@ -169,3 +169,71 @@ export const updateMinimumUnits = async (req, res, next) => {
     next(error);
   }
 };
+
+export const getStockMovements = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const {
+      page,
+      limit,
+      bloodGroup,
+      type,
+      direction,
+    } = req.validatedQuery;
+
+    const filter = {};
+
+    if (bloodGroup) {
+      filter.bloodGroup = bloodGroup;
+    }
+
+    if (type) {
+      filter.type = type;
+    }
+
+    if (direction) {
+      filter.direction = direction;
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [movements, total] = await Promise.all([
+      StockMovement.find(filter)
+        .sort({
+          createdAt: -1,
+          _id: -1,
+        })
+        .skip(skip)
+        .limit(limit)
+        .populate({
+          path: "performedBy",
+          select: "name email role",
+        }),
+
+      StockMovement.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        movements,
+
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasPreviousPage: page > 1,
+          hasNextPage: page < totalPages,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
