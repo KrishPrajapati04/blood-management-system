@@ -1,0 +1,12 @@
+export const BLOOD_REQUEST_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "FULFILLED",
+  "CANCELLED",
+];
+
+export const BLOOD_REQUEST_URGENCIES = [
+  "NORMAL",
+  "URGENT",
+];
