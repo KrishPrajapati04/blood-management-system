@@ -36,3 +36,58 @@ export const createBloodRequest = async (
     next(error);
   }
 };
+export const getMyBloodRequests = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const {
+      page,
+      limit,
+      status,
+    } = req.validatedQuery;
+
+    const filter = {
+      requester: req.user._id,
+    };
+
+    if (status) {
+      filter.status = status;
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [requests, total] = await Promise.all([
+      BloodRequest.find(filter)
+        .sort({
+          createdAt: -1,
+          _id: -1,
+        })
+        .skip(skip)
+        .limit(limit),
+
+      BloodRequest.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        requests,
+
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasPreviousPage: page > 1,
+          hasNextPage: page < totalPages,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};

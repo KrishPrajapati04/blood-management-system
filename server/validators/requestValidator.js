@@ -1,8 +1,10 @@
 import { z } from "zod";
 
 import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
-import { BLOOD_REQUEST_URGENCIES } from "../constants/bloodRequest.js";
-
+import {
+  BLOOD_REQUEST_STATUSES,
+  BLOOD_REQUEST_URGENCIES,
+} from "../constants/bloodRequest.js";
 export const createBloodRequestSchema = z
   .object({
     patientName: z
@@ -42,5 +44,25 @@ export const createBloodRequestSchema = z
           message: "Needed-by date cannot be in the past",
         }
       ),
+  })
+  .strict();
+  export const myBloodRequestsQuerySchema = z
+  .object({
+    page: z.coerce
+      .number()
+      .int("Page must be a whole number")
+      .min(1, "Page must be at least 1")
+      .default(1),
+
+    limit: z.coerce
+      .number()
+      .int("Limit must be a whole number")
+      .min(1, "Limit must be at least 1")
+      .max(50, "Limit cannot exceed 50")
+      .default(10),
+
+    status: z
+      .enum(BLOOD_REQUEST_STATUSES)
+      .optional(),
   })
   .strict();

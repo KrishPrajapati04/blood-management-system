@@ -1,14 +1,30 @@
 import express from "express";
 
-import { createBloodRequest } from "../controllers/requestController.js";
+import {
+  createBloodRequest,
+  getMyBloodRequests,
+} from "../controllers/requestController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/adminMiddleware.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 
-import { createBloodRequestSchema } from "../validators/requestValidator.js";
+import {
+  createBloodRequestSchema,
+  myBloodRequestsQuerySchema,
+} from "../validators/requestValidator.js";
+
+import { validateQuery } from "../middleware/validateQuery.js";
 
 const router = express.Router();
+
+router.get(
+  "/my",
+  protect,
+  authorizeRoles("user"),
+  validateQuery(myBloodRequestsQuerySchema),
+  getMyBloodRequests
+);
 
 router.post(
   "/",
