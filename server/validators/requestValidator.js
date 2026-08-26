@@ -46,6 +46,29 @@ export const createBloodRequestSchema = z
       ),
   })
   .strict();
+
+export const approveBloodRequestSchema = z
+  .object({
+    adminNote: z
+      .string()
+      .trim()
+      .min(1, "Admin note cannot be empty")
+      .max(500, "Admin note cannot exceed 500 characters")
+      .optional(),
+  })
+  .strict()
+  .default({});
+
+export const rejectBloodRequestSchema = z
+  .object({
+    adminNote: z
+      .string()
+      .trim()
+      .min(3, "Rejection reason must contain at least 3 characters")
+      .max(500, "Admin note cannot exceed 500 characters"),
+  })
+  .strict();
+
   export const myBloodRequestsQuerySchema = z
   .object({
     page: z.coerce
