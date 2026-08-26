@@ -2,11 +2,12 @@ import express from "express";
 
 import {
   approveBloodRequest,
+  cancelBloodRequest,
   createBloodRequest,
   fulfillBloodRequest,
   getAllBloodRequests,
   getMyBloodRequests,
-  rejectBloodRequest,
+  rejectBloodRequest, 
 } from "../controllers/requestController.js";
 
 import { protect } from "../middleware/authMiddleware.js";
@@ -16,6 +17,7 @@ import { validateRequest } from "../middleware/validateRequest.js";
 import {
   adminBloodRequestsQuerySchema,
   approveBloodRequestSchema,
+  cancelBloodRequestSchema,
   createBloodRequestSchema,
   fulfillBloodRequestSchema,
   myBloodRequestsQuerySchema,
@@ -64,6 +66,14 @@ router.patch(
   authorizeRoles("admin"),
   validateRequest(fulfillBloodRequestSchema),
   fulfillBloodRequest
+);
+
+router.patch(
+  "/:requestId/cancel",
+  protect,
+  authorizeRoles("user"),
+  validateRequest(cancelBloodRequestSchema),
+  cancelBloodRequest
 );
 
 router.post(

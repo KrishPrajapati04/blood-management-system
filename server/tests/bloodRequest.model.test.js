@@ -59,6 +59,8 @@ describe("BloodRequest model", () => {
     expect(request.reviewedAt).toBeNull();
     expect(request.fulfilledAt).toBeNull();
     expect(request.adminNote).toBeNull();
+    expect(request.cancelledAt).toBeNull();
+    expect(request.cancellationReason).toBeNull();
   });
 
   it("should reject an invalid blood group", async () => {
@@ -195,4 +197,15 @@ describe("BloodRequest model", () => {
 
     expect(json.__v).toBeUndefined();
   });
+  
+  it("should reject cancellation reasons longer than 300 characters", async () => {
+  const request = new BloodRequest({
+    ...createValidRequest(),
+    cancellationReason: "a".repeat(301),
+  });
+
+  await expect(
+    request.validate()
+  ).rejects.toThrow();
+});
 });

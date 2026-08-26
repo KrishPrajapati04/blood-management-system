@@ -122,3 +122,21 @@ export const rejectBloodRequestSchema = z
   .object({})
   .strict()
   .default({});
+
+  export const cancelBloodRequestSchema = z
+  .object({
+    cancellationReason: z
+      .string()
+      .trim()
+      .min(
+        3,
+        "Cancellation reason must contain at least 3 characters"
+      )
+      .max(
+        300,
+        "Cancellation reason cannot exceed 300 characters"
+      )
+      .optional(),
+  })
+  .strict()
+  .default({});

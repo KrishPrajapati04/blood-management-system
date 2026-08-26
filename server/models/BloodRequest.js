@@ -19,14 +19,8 @@ const bloodRequestSchema = new mongoose.Schema(
       type: String,
       required: [true, "Patient name is required"],
       trim: true,
-      minlength: [
-        2,
-        "Patient name must contain at least 2 characters",
-      ],
-      maxlength: [
-        80,
-        "Patient name cannot exceed 80 characters",
-      ],
+      minlength: [2, "Patient name must contain at least 2 characters"],
+      maxlength: [80, "Patient name cannot exceed 80 characters"],
     },
 
     bloodGroup: {
@@ -61,14 +55,8 @@ const bloodRequestSchema = new mongoose.Schema(
       type: String,
       required: [true, "Hospital name is required"],
       trim: true,
-      minlength: [
-        2,
-        "Hospital name must contain at least 2 characters",
-      ],
-      maxlength: [
-        120,
-        "Hospital name cannot exceed 120 characters",
-      ],
+      minlength: [2, "Hospital name must contain at least 2 characters"],
+      maxlength: [120, "Hospital name cannot exceed 120 characters"],
     },
 
     neededBy: {
@@ -101,20 +89,28 @@ const bloodRequestSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+
+    cancellationReason: {
+      type: String,
+      trim: true,
+      maxlength: [300, "Cancellation reason cannot exceed 300 characters"],
+      default: null,
+    },
 
     adminNote: {
       type: String,
       trim: true,
-      maxlength: [
-        500,
-        "Admin note cannot exceed 500 characters",
-      ],
+      maxlength: [500, "Admin note cannot exceed 500 characters"],
       default: null,
     },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 bloodRequestSchema.index({
@@ -142,9 +138,6 @@ bloodRequestSchema.set("toJSON", {
 
 const BloodRequest =
   mongoose.models.BloodRequest ||
-  mongoose.model(
-    "BloodRequest",
-    bloodRequestSchema
-  );
+  mongoose.model("BloodRequest", bloodRequestSchema);
 
 export default BloodRequest;
