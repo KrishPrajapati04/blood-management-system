@@ -16,7 +16,7 @@ import {
 import app from "../app.js";
 import User from "../models/User.js";
 import BloodStock from "../models/BloodStock.js";
-import StockMovement from "../models/stockMovement.js";
+import StockMovement from "../models/StockMovement.js";
 import generateAccessToken from "../utils/generateToken.js";
 import { seedBloodStockRecords } from "../utils/seedBloodStockRecords.js";
 
@@ -34,7 +34,7 @@ beforeAll(async () => {
     replSet: {
       count: 1,
     },
-  });
+  },60000);
 
   await mongoose.connect(mongoReplSet.getUri());
 });
