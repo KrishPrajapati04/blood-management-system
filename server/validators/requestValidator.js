@@ -117,3 +117,8 @@ export const rejectBloodRequestSchema = z
       .optional(),
   })
   .strict();
+
+  export const fulfillBloodRequestSchema = z
+  .object({})
+  .strict()
+  .default({});

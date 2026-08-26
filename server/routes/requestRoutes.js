@@ -3,6 +3,7 @@ import express from "express";
 import {
   approveBloodRequest,
   createBloodRequest,
+  fulfillBloodRequest,
   getAllBloodRequests,
   getMyBloodRequests,
   rejectBloodRequest,
@@ -16,6 +17,7 @@ import {
   adminBloodRequestsQuerySchema,
   approveBloodRequestSchema,
   createBloodRequestSchema,
+  fulfillBloodRequestSchema,
   myBloodRequestsQuerySchema,
   rejectBloodRequestSchema,
 } from "../validators/requestValidator.js";
@@ -54,6 +56,14 @@ router.patch(
   authorizeRoles("admin"),
   validateRequest(rejectBloodRequestSchema),
   rejectBloodRequest
+);
+
+router.patch(
+  "/:requestId/fulfill",
+  protect,
+  authorizeRoles("admin"),
+  validateRequest(fulfillBloodRequestSchema),
+  fulfillBloodRequest
 );
 
 router.post(

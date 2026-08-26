@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
 import BloodRequest from "../models/BloodRequest.js";
+import BloodStock from "../models/BloodStock.js";
+import StockMovement from "../models/StockMovement.js";
 
 export const createBloodRequest = async (
   req,
@@ -298,5 +300,186 @@ export const rejectBloodRequest = async (
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const fulfillBloodRequest = async (
+  req,
+  res,
+  next
+) => {
+  const { requestId } = req.params;
+
+  if (!mongoose.isValidObjectId(requestId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid blood request ID",
+    });
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let fulfilledRequest;
+    let updatedStock;
+    let movement;
+
+    await session.withTransaction(async () => {
+      fulfilledRequest =
+        await BloodRequest.findOneAndUpdate(
+          {
+            _id: requestId,
+            status: "APPROVED",
+          },
+          {
+            $set: {
+              status: "FULFILLED",
+              fulfilledAt: new Date(),
+            },
+          },
+          {
+            new: true,
+            runValidators: true,
+            session,
+          }
+        );
+
+      if (!fulfilledRequest) {
+        const existingRequest =
+          await BloodRequest.findById(
+            requestId
+          ).session(session);
+
+        const error = new Error();
+
+        if (!existingRequest) {
+          error.message =
+            "Blood request not found";
+          error.statusCode = 404;
+        } else {
+          error.message =
+            `Only approved requests can be fulfilled. Current status: ${existingRequest.status}`;
+          error.statusCode = 409;
+        }
+
+        throw error;
+      }
+
+      updatedStock =
+        await BloodStock.findOneAndUpdate(
+          {
+            bloodGroup:
+              fulfilledRequest.bloodGroup,
+
+            units: {
+              $gte:
+                fulfilledRequest.unitsRequested,
+            },
+          },
+          {
+            $inc: {
+              units:
+                -fulfilledRequest.unitsRequested,
+            },
+
+            $set: {
+              lastUpdatedBy: req.user._id,
+            },
+          },
+          {
+            new: true,
+            runValidators: true,
+            session,
+          }
+        );
+
+      if (!updatedStock) {
+        const existingStock =
+          await BloodStock.findOne({
+            bloodGroup:
+              fulfilledRequest.bloodGroup,
+          }).session(session);
+
+        const error = new Error();
+
+        if (!existingStock) {
+          error.message =
+            "Blood stock record not found";
+          error.statusCode = 404;
+        } else {
+          error.message =
+            "Insufficient blood stock to fulfill this request";
+          error.statusCode = 409;
+        }
+
+        throw error;
+      }
+
+      const createdMovements =
+        await StockMovement.create(
+          [
+            {
+              bloodGroup:
+                fulfilledRequest.bloodGroup,
+
+              type: "REQUEST_FULFILLMENT",
+
+              direction: "OUT",
+
+              units:
+                fulfilledRequest.unitsRequested,
+
+              balanceAfter:
+                updatedStock.units,
+
+              performedBy: req.user._id,
+
+              relatedRequest:
+                fulfilledRequest._id,
+            },
+          ],
+          {
+            session,
+          }
+        );
+
+      movement = createdMovements[0];
+    });
+
+    await fulfilledRequest.populate([
+      {
+        path: "requester",
+        select: "name email phone bloodGroup",
+      },
+      {
+        path: "reviewedBy",
+        select: "name email role",
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Blood request fulfilled successfully",
+
+      data: {
+        request: fulfilledRequest,
+        stock: updatedStock,
+        movement,
+      },
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res
+        .status(error.statusCode)
+        .json({
+          success: false,
+          message: error.message,
+        });
+    }
+
+    next(error);
+  } finally {
+    await session.endSession();
   }
 };
