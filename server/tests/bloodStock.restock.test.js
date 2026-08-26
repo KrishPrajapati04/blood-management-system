@@ -34,7 +34,7 @@ beforeAll(async () => {
     replSet: {
       count: 1,
     },
-  });
+  },60000);
 
   await mongoose.connect(mongoReplSet.getUri());
 });
