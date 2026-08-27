@@ -20,7 +20,8 @@ import { seedBloodStockRecords } from "../utils/seedBloodStockRecords.js";
 import generateAccessToken from "../utils/generateToken.js";
 
 let mongoServer;
-let token;
+let adminToken;
+let userToken;
 
 beforeAll(async () => {
   process.env.JWT_SECRET =
@@ -34,17 +35,26 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  const user = await User.create({
-    name: "Stock Test User",
-    email: "stockuser@example.com",
-    password: "Password123",
-    phone: "+919876543210",
-    bloodGroup: "O+",
-  });
+  const admin = await User.create({
+  name: "Stock Admin",
+  email: "stockadminread@example.com",
+  password: "Password123",
+  phone: "+919876543210",
+  role: "admin",
+});
 
-  token = generateAccessToken(user._id);
+const normalUser = await User.create({
+  name: "Stock User",
+  email: "stockuserread@example.com",
+  password: "Password123",
+  phone: "+919876543211",
+  bloodGroup: "O+",
+});
 
-  await seedBloodStockRecords();
+adminToken = generateAccessToken(admin._id);
+userToken = generateAccessToken(normalUser._id);
+
+await seedBloodStockRecords();
 });
 
 afterEach(async () => {
@@ -71,11 +81,19 @@ describe("GET /api/v1/stocks", () => {
       message: "Authentication required",
     });
   });
+  it("should reject normal users", async () => {
+  const response = await request(app)
+    .get("/api/v1/stocks")
+    .set("Authorization", `Bearer ${userToken}`)
+    .expect(403);
+
+  expect(response.body.success).toBe(false);
+});
 
   it("should return all blood stock records", async () => {
     const response = await request(app)
       .get("/api/v1/stocks")
-      .set("Authorization", `Bearer ${token}`)
+      .set("Authorization", `Bearer ${adminToken}`)
       .expect(200);
 
     expect(response.body.success).toBe(true);
@@ -88,7 +106,7 @@ describe("GET /api/v1/stocks", () => {
   it("should return blood groups in canonical order", async () => {
     const response = await request(app)
       .get("/api/v1/stocks")
-      .set("Authorization", `Bearer ${token}`)
+      .set("Authorization", `Bearer ${adminToken}`)
       .expect(200);
 
     const returnedGroups =
@@ -122,7 +140,7 @@ describe("GET /api/v1/stocks", () => {
 
     const response = await request(app)
       .get("/api/v1/stocks")
-      .set("Authorization", `Bearer ${token}`)
+      .set("Authorization", `Bearer ${adminToken}`)
       .expect(200);
 
     const oPositive =
