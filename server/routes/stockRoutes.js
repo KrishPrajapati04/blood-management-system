@@ -22,6 +22,7 @@ const router = express.Router();
 router.get(
   "/",
   protect,
+  authorizeRoles("admin"),
   getAllBloodStock
 );
 router.get(
