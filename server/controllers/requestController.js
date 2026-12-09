@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import BloodRequest from "../models/BloodRequest.js";
 import BloodStock from "../models/BloodStock.js";
+import Notification from "../models/Notification.js";
 import StockMovement from "../models/StockMovement.js";
 
 export const createBloodRequest = async (
@@ -172,56 +173,82 @@ export const approveBloodRequest = async (
   res,
   next
 ) => {
+  const { requestId } = req.params;
+
+  if (!mongoose.isValidObjectId(requestId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid blood request ID",
+    });
+  }
+
+  const session = await mongoose.startSession();
+
   try {
-    const { requestId } = req.params;
     const { adminNote } = req.validatedBody;
+    let bloodRequest;
 
-    if (!mongoose.isValidObjectId(requestId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid blood request ID",
-      });
-    }
-
-    const bloodRequest =
-      await BloodRequest.findOneAndUpdate(
-        {
-          _id: requestId,
-          status: "PENDING",
-        },
-        {
-          $set: {
-            status: "APPROVED",
-            reviewedBy: req.user._id,
-            reviewedAt: new Date(),
-            adminNote: adminNote ?? null,
+    await session.withTransaction(async () => {
+      bloodRequest =
+        await BloodRequest.findOneAndUpdate(
+          {
+            _id: requestId,
+            status: "PENDING",
           },
-        },
-        {
-          new: true,
-          runValidators: true,
+          {
+            $set: {
+              status: "APPROVED",
+              reviewedBy: req.user._id,
+              reviewedAt: new Date(),
+              adminNote: adminNote ?? null,
+            },
+          },
+          {
+            new: true,
+            runValidators: true,
+            session,
+          }
+        );
+
+      if (!bloodRequest) {
+        const existingRequest =
+          await BloodRequest.findById(requestId).session(
+            session
+          );
+
+        const error = new Error();
+
+        if (!existingRequest) {
+          error.message = "Blood request not found";
+          error.statusCode = 404;
+        } else {
+          error.message =
+            `Only pending requests can be approved. Current status: ${existingRequest.status}`;
+          error.statusCode = 409;
         }
-      ).populate({
-        path: "reviewedBy",
-        select: "name email role",
-      });
 
-    if (!bloodRequest) {
-      const existingRequest =
-        await BloodRequest.findById(requestId);
-
-      if (!existingRequest) {
-        return res.status(404).json({
-          success: false,
-          message: "Blood request not found",
-        });
+        throw error;
       }
 
-      return res.status(409).json({
-        success: false,
-        message: `Only pending requests can be approved. Current status: ${existingRequest.status}`,
-      });
-    }
+      await Notification.create(
+        [
+          {
+            recipient: bloodRequest.requester,
+            type: "REQUEST_APPROVED",
+            title: "Blood Request Approved",
+            message:
+              `Your request for ${bloodRequest.unitsRequested} units of ${bloodRequest.bloodGroup} blood has been approved.`,
+            relatedRequest: bloodRequest._id,
+          },
+        ],
+        { session }
+      );
+    });
+
+    await bloodRequest.populate({
+      path: "reviewedBy",
+      select: "name email role",
+    });
 
     return res.status(200).json({
       success: true,
@@ -231,7 +258,16 @@ export const approveBloodRequest = async (
       },
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -240,56 +276,82 @@ export const rejectBloodRequest = async (
   res,
   next
 ) => {
+  const { requestId } = req.params;
+
+  if (!mongoose.isValidObjectId(requestId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid blood request ID",
+    });
+  }
+
+  const session = await mongoose.startSession();
+
   try {
-    const { requestId } = req.params;
     const { adminNote } = req.validatedBody;
+    let bloodRequest;
 
-    if (!mongoose.isValidObjectId(requestId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid blood request ID",
-      });
-    }
-
-    const bloodRequest =
-      await BloodRequest.findOneAndUpdate(
-        {
-          _id: requestId,
-          status: "PENDING",
-        },
-        {
-          $set: {
-            status: "REJECTED",
-            reviewedBy: req.user._id,
-            reviewedAt: new Date(),
-            adminNote,
+    await session.withTransaction(async () => {
+      bloodRequest =
+        await BloodRequest.findOneAndUpdate(
+          {
+            _id: requestId,
+            status: "PENDING",
           },
-        },
-        {
-          new: true,
-          runValidators: true,
+          {
+            $set: {
+              status: "REJECTED",
+              reviewedBy: req.user._id,
+              reviewedAt: new Date(),
+              adminNote,
+            },
+          },
+          {
+            new: true,
+            runValidators: true,
+            session,
+          }
+        );
+
+      if (!bloodRequest) {
+        const existingRequest =
+          await BloodRequest.findById(requestId).session(
+            session
+          );
+
+        const error = new Error();
+
+        if (!existingRequest) {
+          error.message = "Blood request not found";
+          error.statusCode = 404;
+        } else {
+          error.message =
+            `Only pending requests can be rejected. Current status: ${existingRequest.status}`;
+          error.statusCode = 409;
         }
-      ).populate({
-        path: "reviewedBy",
-        select: "name email role",
-      });
 
-    if (!bloodRequest) {
-      const existingRequest =
-        await BloodRequest.findById(requestId);
-
-      if (!existingRequest) {
-        return res.status(404).json({
-          success: false,
-          message: "Blood request not found",
-        });
+        throw error;
       }
 
-      return res.status(409).json({
-        success: false,
-        message: `Only pending requests can be rejected. Current status: ${existingRequest.status}`,
-      });
-    }
+      await Notification.create(
+        [
+          {
+            recipient: bloodRequest.requester,
+            type: "REQUEST_REJECTED",
+            title: "Blood Request Rejected",
+            message:
+              `Your request for ${bloodRequest.unitsRequested} units of ${bloodRequest.bloodGroup} blood has been rejected.`,
+            relatedRequest: bloodRequest._id,
+          },
+        ],
+        { session }
+      );
+    });
+
+    await bloodRequest.populate({
+      path: "reviewedBy",
+      select: "name email role",
+    });
 
     return res.status(200).json({
       success: true,
@@ -299,7 +361,16 @@ export const rejectBloodRequest = async (
       },
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -444,6 +515,20 @@ export const fulfillBloodRequest = async (
         );
 
       movement = createdMovements[0];
+
+      await Notification.create(
+        [
+          {
+            recipient: fulfilledRequest.requester,
+            type: "REQUEST_FULFILLED",
+            title: "Blood Request Fulfilled",
+            message:
+              `Your request for ${fulfilledRequest.unitsRequested} units of ${fulfilledRequest.bloodGroup} blood has been fulfilled.`,
+            relatedRequest: fulfilledRequest._id,
+          },
+        ],
+        { session }
+      );
     });
 
     await fulfilledRequest.populate([

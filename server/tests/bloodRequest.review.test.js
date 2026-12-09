@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import request from "supertest";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import {
+  MongoMemoryReplSet,
+} from "mongodb-memory-server";
 
 import {
   afterAll,
@@ -10,6 +12,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
 import app from "../app.js";
@@ -17,11 +20,12 @@ import app from "../app.js";
 import User from "../models/User.js";
 import BloodRequest from "../models/BloodRequest.js";
 import BloodStock from "../models/BloodStock.js";
+import Notification from "../models/Notification.js";
 import StockMovement from "../models/StockMovement.js";
 
 import generateAccessToken from "../utils/generateToken.js";
 
-let mongoServer;
+let mongoReplSet;
 
 let admin;
 let normalUser;
@@ -45,9 +49,13 @@ beforeAll(async () => {
 
   process.env.JWT_ACCESS_EXPIRES_IN = "1h";
 
-  mongoServer = await MongoMemoryServer.create();
+  mongoReplSet = await MongoMemoryReplSet.create({
+    replSet: {
+      count: 1,
+    },
+  });
 
-  await mongoose.connect(mongoServer.getUri());
+  await mongoose.connect(mongoReplSet.getUri());
 });
 
 beforeEach(async () => {
@@ -88,6 +96,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
+
+  await Notification.deleteMany({});
   await StockMovement.deleteMany({});
   await BloodRequest.deleteMany({});
   await BloodStock.deleteMany({});
@@ -97,8 +108,8 @@ afterEach(async () => {
 afterAll(async () => {
   await mongoose.connection.close();
 
-  if (mongoServer) {
-    await mongoServer.stop();
+  if (mongoReplSet) {
+    await mongoReplSet.stop();
   }
 });
 
@@ -127,6 +138,28 @@ describe("Blood request review", () => {
     expect(
       response.body.data.request.reviewedAt
     ).not.toBeNull();
+
+    const notifications = await Notification.find({
+      relatedRequest: pendingRequest._id,
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].type).toBe(
+      "REQUEST_APPROVED"
+    );
+    expect(notifications[0].title).toBe(
+      "Blood Request Approved"
+    );
+    expect(notifications[0].message).toBe(
+      "Your request for 3 units of O+ blood has been approved."
+    );
+    expect(
+      notifications[0].recipient.toString()
+    ).toBe(normalUser._id.toString());
+    expect(
+      notifications[0].relatedRequest.toString()
+    ).toBe(pendingRequest._id.toString());
+    expect(notifications[0].isRead).toBe(false);
   });
 
   it("should allow an admin to reject a pending request", async () => {
@@ -152,6 +185,30 @@ describe("Blood request review", () => {
     ).toBe(
       "Request details could not be verified."
     );
+
+    const notifications = await Notification.find({
+      relatedRequest: pendingRequest._id,
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].type).toBe(
+      "REQUEST_REJECTED"
+    );
+    expect(notifications[0].title).toBe(
+      "Blood Request Rejected"
+    );
+    expect(notifications[0].message).toBe(
+      "Your request for 3 units of O+ blood has been rejected."
+    );
+    expect(notifications[0].message).not.toContain(
+      "Request details could not be verified."
+    );
+    expect(
+      notifications[0].recipient.toString()
+    ).toBe(normalUser._id.toString());
+    expect(
+      notifications[0].relatedRequest.toString()
+    ).toBe(pendingRequest._id.toString());
   });
 
   it("should not change stock when approving a request", async () => {
@@ -223,6 +280,10 @@ describe("Blood request review", () => {
       )
       .send({})
       .expect(400);
+
+    expect(
+      await Notification.countDocuments()
+    ).toBe(0);
   });
 
   it("should not approve an already approved request", async () => {
@@ -247,6 +308,75 @@ describe("Blood request review", () => {
       )
       .send({})
       .expect(409);
+
+    expect(
+      await Notification.countDocuments({
+        relatedRequest: pendingRequest._id,
+      })
+    ).toBe(1);
+  });
+
+  it("should roll back approval when notification creation fails", async () => {
+    vi.spyOn(Notification, "create").mockRejectedValueOnce(
+      new Error("Simulated notification failure")
+    );
+
+    await request(app)
+      .patch(
+        `/api/v1/requests/${pendingRequest._id}/approve`
+      )
+      .set(
+        "Authorization",
+        `Bearer ${adminToken}`
+      )
+      .send({})
+      .expect(500);
+
+    const bloodRequest = await BloodRequest.findById(
+      pendingRequest._id
+    );
+
+    expect(bloodRequest.status).toBe("PENDING");
+    expect(bloodRequest.reviewedBy).toBeNull();
+    expect(bloodRequest.reviewedAt).toBeNull();
+    expect(bloodRequest.adminNote).toBeNull();
+    expect(
+      await Notification.countDocuments()
+    ).toBe(0);
+    expect(
+      await StockMovement.countDocuments()
+    ).toBe(0);
+  });
+
+  it("should roll back rejection when notification creation fails", async () => {
+    vi.spyOn(Notification, "create").mockRejectedValueOnce(
+      new Error("Simulated notification failure")
+    );
+
+    await request(app)
+      .patch(
+        `/api/v1/requests/${pendingRequest._id}/reject`
+      )
+      .set(
+        "Authorization",
+        `Bearer ${adminToken}`
+      )
+      .send({
+        adminNote: "Request details could not be verified.",
+      })
+      .expect(500);
+
+    const bloodRequest = await BloodRequest.findById(
+      pendingRequest._id
+    );
+
+    expect(bloodRequest.status).toBe("PENDING");
+    expect(bloodRequest.reviewedBy).toBeNull();
+    expect(bloodRequest.reviewedAt).toBeNull();
+    expect(bloodRequest.adminNote).toBeNull();
+    expect(
+      await Notification.countDocuments()
+    ).toBe(0);
   });
 
   it("should not reject an approved request", async () => {

@@ -21,6 +21,7 @@ import app from "../app.js";
 import User from "../models/User.js";
 import BloodRequest from "../models/BloodRequest.js";
 import BloodStock from "../models/BloodStock.js";
+import Notification from "../models/Notification.js";
 import StockMovement from "../models/StockMovement.js";
 
 import generateAccessToken from "../utils/generateToken.js";
@@ -116,6 +117,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
 
+  await Notification.deleteMany({});
   await StockMovement.deleteMany({});
   await BloodRequest.deleteMany({});
   await BloodStock.deleteMany({});
@@ -152,6 +154,28 @@ describe(
       expect(
         response.body.data.request.fulfilledAt
       ).not.toBeNull();
+
+      const notifications = await Notification.find({
+        relatedRequest: approvedRequest._id,
+      });
+
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0].type).toBe(
+        "REQUEST_FULFILLED"
+      );
+      expect(notifications[0].title).toBe(
+        "Blood Request Fulfilled"
+      );
+      expect(notifications[0].message).toBe(
+        "Your request for 4 units of O+ blood has been fulfilled."
+      );
+      expect(
+        notifications[0].recipient.toString()
+      ).toBe(normalUser._id.toString());
+      expect(
+        notifications[0].relatedRequest.toString()
+      ).toBe(approvedRequest._id.toString());
+      expect(notifications[0].isRead).toBe(false);
     });
 
     it("should deduct requested units from blood stock", async () => {
@@ -361,6 +385,10 @@ describe(
       expect(
         await StockMovement.countDocuments()
       ).toBe(0);
+
+      expect(
+        await Notification.countDocuments()
+      ).toBe(0);
     });
 
     it("should not fulfill the same request twice", async () => {
@@ -397,6 +425,12 @@ describe(
         await StockMovement.countDocuments({
           relatedRequest:
             approvedRequest._id,
+        })
+      ).toBe(1);
+
+      expect(
+        await Notification.countDocuments({
+          relatedRequest: approvedRequest._id,
         })
       ).toBe(1);
     });
@@ -444,6 +478,56 @@ describe(
 
       expect(
         await StockMovement.countDocuments()
+      ).toBe(0);
+
+      expect(
+        await Notification.countDocuments()
+      ).toBe(0);
+    });
+
+    it("should roll back everything if notification creation fails", async () => {
+      vi.spyOn(
+        Notification,
+        "create"
+      ).mockRejectedValueOnce(
+        new Error(
+          "Simulated notification failure"
+        )
+      );
+
+      await request(app)
+        .patch(
+          `/api/v1/requests/${approvedRequest._id}/fulfill`
+        )
+        .set(
+          "Authorization",
+          `Bearer ${adminToken}`
+        )
+        .send({})
+        .expect(500);
+
+      const bloodRequest =
+        await BloodRequest.findById(
+          approvedRequest._id
+        );
+
+      expect(bloodRequest.status).toBe(
+        "APPROVED"
+      );
+      expect(
+        bloodRequest.fulfilledAt
+      ).toBeNull();
+
+      const stock = await BloodStock.findOne({
+        bloodGroup: "O+",
+      });
+
+      expect(stock.units).toBe(10);
+      expect(
+        await StockMovement.countDocuments()
+      ).toBe(0);
+      expect(
+        await Notification.countDocuments()
       ).toBe(0);
     });
 
