@@ -9,6 +9,7 @@ import {
 import stockRoutes from "./routes/stockRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/stocks", stockRoutes);
 app.use("/api/v1/requests", requestRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/dashboard", dashboardRoutes);
 /*
  * Error handling
  */
