@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 
 import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
 
-const USER_ROLES = ["user", "admin"];
+export const USER_ROLES = ["user", "admin"];
 
 const userSchema = new mongoose.Schema(
   {
