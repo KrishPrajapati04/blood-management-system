@@ -14,6 +14,7 @@ import {
 } from "../validators/authValidator.js";
 
 import { protect } from "../middleware/authMiddleware.js";
+import { authRateLimiter } from "../middleware/authRateLimiter.js";
 
 const router = express.Router();
 
@@ -25,12 +26,14 @@ router.get(
 
 router.post(
   "/login",
+  authRateLimiter,
   validateRequest(loginSchema),
   loginUser
 );
 
 router.post(
   "/register",
+  authRateLimiter,
   validateRequest(registerSchema),
   registerUser
 );
