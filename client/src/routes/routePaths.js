@@ -1,0 +1,18 @@
+export const ROUTE_PATHS = {
+  HOME: "/",
+  LOGIN: "/login",
+  REGISTER: "/register",
+  USER_DASHBOARD: "/dashboard",
+  BLOOD_STOCK: "/blood-stock",
+  REQUEST_BLOOD: "/request-blood",
+  MY_REQUESTS: "/my-requests",
+  SCHEDULE_DONATION: "/schedule-donation",
+  MY_APPOINTMENTS: "/my-appointments",
+  NOTIFICATIONS: "/notifications",
+  PROFILE: "/profile",
+  ADMIN_DASHBOARD: "/admin/dashboard",
+  ADMIN_STOCKS: "/admin/stocks",
+  ADMIN_REQUESTS: "/admin/requests",
+  ADMIN_APPOINTMENTS: "/admin/appointments",
+  ADMIN_USERS: "/admin/users",
+};
