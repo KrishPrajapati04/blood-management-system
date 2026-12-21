@@ -1,0 +1,19 @@
+.topbar { height: 72px; display: flex; align-items: center; gap: 16px; padding: 0 clamp(20px, 3vw, 40px); border-bottom: 1px solid #e5e8ee; background: white; }
+.title { margin: 0; color: var(--auth-ink); font: 700 20px/1.25 var(--auth-font-heading); letter-spacing: -.025em; }
+.spacer { flex: 1; }
+.iconButton { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: #596779; font-size: 20px; text-decoration: none; cursor: pointer; }
+.iconButton:hover, .profileButton:hover { background: #f4f0f2; color: var(--auth-cranberry); }
+.iconButton:focus-visible, .profileButton:focus-visible, .dropdown a:focus-visible, .dropdown button:focus-visible { outline: 2px solid var(--auth-cranberry); outline-offset: 2px; }
+.mobileToggle { display: none; }
+.profile { position: relative; }
+.profileButton { min-height: 44px; max-width: 230px; display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 0; border-radius: 11px; background: transparent; color: var(--auth-ink); cursor: pointer; }
+.avatar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f7e4e9; color: #8f1838; font-size: 12px; font-weight: 750; }
+.name { max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.chevron { flex: none; color: #64748b; }
+.dropdown { position: absolute; right: 0; top: calc(100% + 8px); z-index: 12; width: 176px; padding: 6px; border: 1px solid #e5e8ee; border-radius: 12px; background: white; box-shadow: 0 12px 30px rgb(25 35 50 / 12%); animation: appear 180ms ease; }
+.dropdown a, .dropdown button { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--auth-ink); font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; }
+.dropdown a:hover, .dropdown button:hover { background: #fff1f3; }
+@keyframes appear { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+@media (max-width: 900px) { .mobileToggle { display: grid; } .desktopToggle { display: none; } .topbar { padding-inline: 20px; } }
+@media (max-width: 520px) { .topbar { gap: 9px; padding-inline: 14px; } .title { font-size: 17px; } .name, .chevron { display: none; } .profileButton { padding: 4px; } }
+@media (prefers-reduced-motion: reduce) { .dropdown { animation: none; } }
