@@ -1,0 +1,13 @@
+.content { max-width: 480px; flex-basis: 480px; animation: slideIn 260ms ease-out both; }
+.header { margin-bottom: 26px; }
+.form { gap: 16px; }
+.row { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .78fr); gap: 14px; }
+.row > * { min-width: 0; }
+.selectWrap { position: relative; }
+.selectWrap::after { content: ""; position: absolute; right: 18px; top: 20px; width: 9px; height: 9px; border-right: 2px solid #68778b; border-bottom: 2px solid #68778b; transform: rotate(45deg); pointer-events: none; }
+.selectWrap select { width: 100%; min-width: 0; height: 100%; padding: 0 34px 0 16px; border: 0; outline: 0; border-radius: inherit; appearance: none; background: transparent; color: var(--auth-ink); font: 400 16px/1.3 var(--auth-font-body); cursor: pointer; }
+.selectWrap select.placeholder { color: #8895a5; }
+.guidance { margin: 7px 0 0; color: var(--auth-muted); font-size: 12px; line-height: 1.4; }
+@media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .content { animation: none; } }
