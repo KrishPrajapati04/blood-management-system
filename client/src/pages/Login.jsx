@@ -1,10 +1,10 @@
-function Home() {
-  return (
-    <div className="container py-5">
-      <h1>LOGIN</h1>
-      <p>Welcome to the Blood Management System.</p>
-    </div>
-  );
-}
+import { useEffect } from "react";
+import LoginForm from "../features/auth/components/LoginForm";
 
-export default Home;
+export default function Login() {
+  useEffect(() => {
+    document.title = "Sign in | Bloodline";
+    return () => { document.title = "Bloodline | Blood Management System"; };
+  }, []);
+  return <LoginForm />;
+}

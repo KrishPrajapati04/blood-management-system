@@ -1,9 +1,12 @@
-function Profile() {
+import { useAuth } from "../context/useAuth";
+
+export default function Profile() {
+  const { user, logout } = useAuth();
   return (
-    <div className="container py-5">
+    <main className="container py-5">
       <h1>Profile</h1>
-    </div>
+      <p>{user.name}</p>
+      <button className="btn btn-outline-secondary" onClick={logout}>Sign out</button>
+    </main>
   );
 }
-
-export default Profile;
