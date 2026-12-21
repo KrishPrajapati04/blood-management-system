@@ -1,0 +1,29 @@
+.layout { min-height: 100vh; min-height: 100dvh; width: 100%; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); font-family: var(--auth-font-body); background: var(--auth-white); color: var(--auth-ink); }
+.brandPanel { min-width: 0; padding: clamp(32px, 3.5vw, 68px); display: flex; flex-direction: column; position: relative; overflow: hidden; background: radial-gradient(circle at 78% 39%, #67213f 0%, transparent 47%), radial-gradient(circle at 12% 92%, #5a1737 0%, transparent 45%), var(--auth-burgundy); color: white; }
+.desktopLogo { position: relative; z-index: 1; animation: appear 400ms ease-out both; }
+.mobileLogo { display: none; }
+.mobileArtwork { display: none; }
+.artwork { display: flex; align-items: center; flex: 1 1 auto; min-height: 250px; margin: 0 -28px; }
+.message { position: relative; z-index: 1; max-width: 450px; animation: rise 450ms 180ms ease-out both; }
+.message h2 { font: 700 clamp(28px, 2.6vw, 42px)/1.18 var(--auth-font-heading); letter-spacing: -.045em; margin: 0 0 16px; }
+.message p { max-width: 350px; color: #edcbd7; font-size: 15px; line-height: 1.6; margin: 0; }
+.formPanel { width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 48px clamp(28px, 5vw, 96px); }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 800px) {
+  .layout { display: block; }
+  .brandPanel { height: 110px; min-height: 0; padding: 32px 24px; justify-content: center; background: radial-gradient(circle at 88% 80%, #752441, transparent 44%), var(--auth-burgundy); }
+  .desktopLogo, .artwork, .message { display: none; }
+  .mobileLogo { display: block; position: relative; z-index: 1; }
+  .mobileArtwork { display: block; position: absolute; width: 205px; height: 180px; top: -50px; right: -18px; opacity: .27; pointer-events: none; }
+  .formPanel { min-height: calc(100dvh - 110px); align-items: flex-start; padding: clamp(30px, 5vh, 48px) 24px 48px; }
+}
+@media (max-width: 380px) { .formPanel { padding-inline: 20px; } }
+@media (max-height: 680px) and (max-width: 800px) { .brandPanel { height: 96px; } .formPanel { min-height: calc(100dvh - 96px); padding-top: 24px; } }
+@media (prefers-reduced-motion: reduce) { .desktopLogo, .message { animation: none; } }
+
+@media (min-width: 801px) {
+  .brandPanel { position: sticky; top: 0; align-self: start; height: 100dvh; }
+  .artwork { min-height: 0; }
+  .formPanel:has(input[name="confirmPassword"]) { padding-block: 28px; }
+}

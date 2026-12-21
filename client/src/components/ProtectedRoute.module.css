@@ -1,0 +1,8 @@
+﻿.screen { min-height: 100dvh; display: grid; place-items: center; padding: 32px; background: var(--auth-page); color: var(--auth-ink); font-family: var(--auth-font-body); }
+.content { width: min(100%, 380px); text-align: center; }
+.content p { margin: 24px 0 0; color: var(--auth-muted); }
+.spinner { display: block; width: 28px; height: 28px; margin: 30px auto 0; border: 3px solid #ead5dd; border-top-color: var(--auth-cranberry); border-radius: 50%; animation: spin 700ms linear infinite; }
+.action { margin: 20px 5px 0; padding: 10px 16px; border: 1px solid var(--auth-border); border-radius: 10px; background: white; color: var(--auth-ink); cursor: pointer; }
+.action:focus-visible { outline: 3px solid var(--auth-cranberry); outline-offset: 2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
