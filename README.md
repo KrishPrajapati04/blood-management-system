@@ -3,6 +3,11 @@
 A MERN-stack web application for managing blood stock, blood requests,
 donation appointments, users, and notifications.
 
+## Deployment
+
+- **Live application:** https://blood-management-system-rho.vercel.app/
+- **API:** https://bloodline-api-4b4f.onrender.com/api/health
+
 ## Technology Stack
 
 ### Frontend
