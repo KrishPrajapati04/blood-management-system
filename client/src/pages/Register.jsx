@@ -1,9 +1,11 @@
-function Register() {
-  return (
-    <div className="container py-5">
-      <h1>Register</h1>
-    </div>
-  );
-}
+import { useEffect } from "react";
+import RegisterForm from "../features/auth/components/RegisterForm";
 
-export default Register;
+export default function Register() {
+  useEffect(() => {
+    document.title = "Create account | Bloodline";
+    return () => { document.title = "Bloodline | Blood Management System"; };
+  }, []);
+
+  return <RegisterForm />;
+}

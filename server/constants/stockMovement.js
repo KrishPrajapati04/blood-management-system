@@ -1,0 +1,10 @@
+export const STOCK_MOVEMENT_TYPES = [
+  "RESTOCK",
+  "REQUEST_FULFILLMENT",
+  "ADJUSTMENT",
+];
+
+export const STOCK_MOVEMENT_DIRECTIONS = [
+  "IN",
+  "OUT",
+];
