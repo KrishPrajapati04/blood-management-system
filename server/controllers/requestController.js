@@ -4,6 +4,21 @@ import BloodRequest from "../models/BloodRequest.js";
 import BloodStock from "../models/BloodStock.js";
 import Notification from "../models/Notification.js";
 import StockMovement from "../models/StockMovement.js";
+import {
+  createAdminNotifications,
+  createStockShortageNotifications,
+} from "../utils/adminNotifications.js";
+
+const toMemberRequest = bloodRequest => {
+  const request = bloodRequest.toObject();
+  const { adminNote, ...memberRequest } = request;
+
+  if (request.status === "REJECTED") {
+    memberRequest.rejectionReason = adminNote || null;
+  }
+
+  return memberRequest;
+};
 
 export const createBloodRequest = async (
   req,
@@ -28,6 +43,20 @@ export const createBloodRequest = async (
       urgency,
       hospitalName,
       neededBy,
+    });
+
+    await createAdminNotifications({
+      type:
+        urgency === "URGENT"
+          ? "URGENT_REQUEST_SUBMITTED"
+          : "REQUEST_SUBMITTED",
+      title:
+        urgency === "URGENT"
+          ? "Urgent Blood Request"
+          : "New Blood Request",
+      message:
+        `${bloodRequest.patientName} needs ${bloodRequest.unitsRequested} units of ${bloodRequest.bloodGroup} blood.`,
+      relatedRequest: bloodRequest._id,
     });
 
     return res.status(201).json({
@@ -80,7 +109,7 @@ export const getMyBloodRequests = async (
     return res.status(200).json({
       success: true,
       data: {
-        requests,
+        requests: requests.map(toMemberRequest),
 
         pagination: {
           page,
@@ -436,6 +465,12 @@ export const fulfillBloodRequest = async (
         throw error;
       }
 
+      const previousStock =
+        await BloodStock.findOne({
+          bloodGroup:
+            fulfilledRequest.bloodGroup,
+        }).session(session);
+
       updatedStock =
         await BloodStock.findOneAndUpdate(
           {
@@ -465,15 +500,9 @@ export const fulfillBloodRequest = async (
         );
 
       if (!updatedStock) {
-        const existingStock =
-          await BloodStock.findOne({
-            bloodGroup:
-              fulfilledRequest.bloodGroup,
-          }).session(session);
-
         const error = new Error();
 
-        if (!existingStock) {
+        if (!previousStock) {
           error.message =
             "Blood stock record not found";
           error.statusCode = 404;
@@ -515,6 +544,12 @@ export const fulfillBloodRequest = async (
         );
 
       movement = createdMovements[0];
+
+      await createStockShortageNotifications(
+        previousStock,
+        updatedStock,
+        session
+      );
 
       await Notification.create(
         [
@@ -642,6 +677,14 @@ export const cancelBloodRequest = async (
           `This request cannot be cancelled. Current status: ${existingRequest.status}`,
       });
     }
+
+    await createAdminNotifications({
+      type: "REQUEST_CANCELLED",
+      title: "Blood Request Cancelled",
+      message:
+        `${bloodRequest.patientName} cancelled a ${bloodRequest.bloodGroup} blood request.`,
+      relatedRequest: bloodRequest._id,
+    });
 
     return res.status(200).json({
       success: true,

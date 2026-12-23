@@ -1,0 +1,17 @@
+:root {
+  --auth-cranberry: #b42346;
+  --auth-cranberry-hover: #8f1838;
+  --auth-burgundy: #400f27;
+  --auth-rose: #fff1f3;
+  --auth-ink: #192332;
+  --auth-muted: #596779;
+  --auth-page: #f8f9fc;
+  --auth-white: #fff;
+  --auth-border: #dce2ea;
+  --auth-error: #b42318;
+  --auth-focus: 0 0 0 4px rgb(180 35 70 / 15%);
+  --auth-radius: 12px;
+  --auth-font-body: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --auth-font-heading: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --auth-speed: 150ms;
+}

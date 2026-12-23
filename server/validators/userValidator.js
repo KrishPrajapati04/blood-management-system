@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
 import { USER_ROLES } from "../models/User.js";
 
 export const profileUpdateSchema = z
@@ -21,7 +20,6 @@ export const profileUpdateSchema = z
       )
       .optional(),
 
-    bloodGroup: z.enum(BLOOD_GROUPS).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {

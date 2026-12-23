@@ -135,6 +135,54 @@ afterAll(async () => {
 describe(
   "PATCH /api/v1/requests/:requestId/fulfill",
   () => {
+    it("alerts administrators when fulfillment creates low stock", async () => {
+      await BloodStock.updateOne(
+        { bloodGroup: "O+" },
+        { $set: { units: 6 } }
+      );
+
+      await request(app)
+        .patch(`/api/v1/requests/${approvedRequest._id}/fulfill`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({})
+        .expect(200);
+
+      const notifications = await Notification.find({
+        type: "STOCK_LOW",
+      });
+
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0].recipient.toString()).toBe(admin._id.toString());
+      expect(await Notification.countDocuments({
+        recipient: normalUser._id,
+        type: "STOCK_LOW",
+      })).toBe(0);
+    });
+
+    it("alerts administrators when fulfillment creates out of stock", async () => {
+      await BloodStock.updateOne(
+        { bloodGroup: "O+" },
+        { $set: { units: 4 } }
+      );
+
+      await request(app)
+        .patch(`/api/v1/requests/${approvedRequest._id}/fulfill`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({})
+        .expect(200);
+
+      const notifications = await Notification.find({
+        type: "STOCK_OUT",
+      });
+
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0].recipient.toString()).toBe(admin._id.toString());
+      expect(await Notification.countDocuments({
+        recipient: normalUser._id,
+        type: "STOCK_OUT",
+      })).toBe(0);
+    });
+
     it("should allow an admin to fulfill an approved request", async () => {
       const response = await request(app)
         .patch(

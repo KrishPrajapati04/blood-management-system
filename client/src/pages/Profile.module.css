@@ -1,0 +1,46 @@
+.page { max-width: 1120px; margin: 0 auto; color: var(--auth-ink); font-family: var(--auth-font-body); }
+.heading { margin-bottom: 27px; }
+.kicker { margin: 0 0 8px; color: var(--auth-cranberry); font-size: 11px; font-weight: 750; letter-spacing: .13em; }
+.heading h1 { margin: 0; font: 700 clamp(27px,3vw,34px)/1.2 var(--auth-font-heading); letter-spacing: -.04em; }
+.heading p:last-child { margin: 9px 0 0; color: var(--auth-muted); font-size: 14px; }
+.grid { display: grid; grid-template-columns: minmax(220px,280px) minmax(0,1fr); align-items: start; gap: 20px; }
+.identity, .panel { min-width: 0; border: 1px solid #e2e6ed; border-radius: 14px; background: white; box-shadow: 0 2px 12px rgb(25 35 50 / 3%); }
+.identity { display: flex; align-items: center; flex-direction: column; padding: 31px 20px; text-align: center; }
+.avatar { width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; background: #f7e4e9; color: #8f1838; font: 750 28px var(--auth-font-heading); }
+.identity h2 { margin: 16px 0 4px; font: 700 19px var(--auth-font-heading); }
+.identity p { max-width: 100%; overflow-wrap: anywhere; margin: 0; color: var(--auth-muted); font-size: 13px; }
+.role { display: inline-flex; align-items: center; gap: 6px; margin-top: 19px; padding: 7px 11px; border-radius: 99px; background: #f9edf1; color: #8f1838; font-size: 12px; font-weight: 700; }
+.panel { padding: 28px; }
+.panelHead { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 26px; }
+.panelHead > svg { width: 23px; height: 23px; color: var(--auth-cranberry); }
+.panelHead h2 { margin: 0; font: 700 19px var(--auth-font-heading); }
+.panelHead p { margin: 5px 0 0; color: var(--auth-muted); font-size: 13px; }
+.formGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.field { display: flex; flex-direction: column; min-width: 0; gap: 8px; color: #344154; font-size: 13px; font-weight: 700; }
+.field input, .field select { width: 100%; min-width: 0; height: 46px; padding: 0 13px; box-sizing: border-box; border: 1px solid var(--auth-border); border-radius: 9px; background: white; color: var(--auth-ink); font-size: 14px; font-weight: 400; transition: border-color 170ms, box-shadow 170ms; }
+.field input:focus, .field select:focus { outline: 0; border-color: var(--auth-cranberry); box-shadow: var(--auth-focus); }
+.field [aria-invalid="true"] { border-color: var(--auth-error); }
+.error, .saveError { color: var(--auth-error); font-size: 12px; font-weight: 500; }
+.accountInfo { margin-top: 25px; padding-top: 22px; border-top: 1px solid #edf0f3; }
+.accountInfo h3 { margin: 0; font: 700 16px var(--auth-font-heading); }
+.accountInfo > p { margin: 5px 0 15px; color: var(--auth-muted); font-size: 12px; }
+.accountGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.readOnlyField { position: relative; }
+.readOnlyField input { padding-right: 42px; background: #f8f9fb; color: #526176; cursor: default; }
+.readOnlyField svg { position: absolute; top: 50%; right: 13px; width: 16px; height: 16px; color: #7b8796; transform: translateY(-50%); }
+.readOnly { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 11px 13px; border: 1px solid #e9edf2; border-radius: 9px; background: #f8f9fb; }
+.readOnly > svg { flex: none; color: #6f7b8c; }
+.readOnly div { display: grid; gap: 3px; min-width: 0; font-size: 13px; }
+.readOnly strong { color: #344154; }
+.readOnly span { overflow-wrap: anywhere; }
+.readOnly small { color: var(--auth-muted); }
+.success { padding: 11px 13px; border: 1px solid #b8ded2; border-radius: 9px; background: #edf8f4; color: #10705c; font-size: 13px; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.actions button { min-height: 42px; padding: 0 18px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cancel { border: 1px solid var(--auth-border); background: white; color: #485669; }
+.save { border: 1px solid var(--auth-cranberry); background: var(--auth-cranberry); color: white; }
+.save:hover:not(:disabled) { background: var(--auth-cranberry-hover); }
+.actions button:disabled { border-color: #dfe4e9; background: #edf0f3; color: #94a0ad; opacity: 1; cursor: default; transform: none; box-shadow: none; }
+.actions button:focus-visible { outline: 2px solid var(--auth-cranberry); outline-offset: 2px; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .identity { align-items: center; } }
+@media (max-width: 520px) { .formGrid, .accountGrid { grid-template-columns: 1fr; } .panel { padding: 20px; } }

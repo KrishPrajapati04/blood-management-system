@@ -17,6 +17,7 @@ import app from "../app.js";
 import User from "../models/User.js";
 import BloodStock from "../models/BloodStock.js";
 import StockMovement from "../models/StockMovement.js";
+import Notification from "../models/Notification.js";
 import generateAccessToken from "../utils/generateToken.js";
 import { seedBloodStockRecords } from "../utils/seedBloodStockRecords.js";
 
@@ -24,6 +25,7 @@ let mongoReplSet;
 let adminToken;
 let userToken;
 let adminUser;
+let normalUser;
 
 beforeAll(async () => {
   process.env.JWT_SECRET = "test-secret-for-restock-tests-123456789";
@@ -48,7 +50,7 @@ beforeEach(async () => {
     role: "admin",
   });
 
-  const normalUser = await User.create({
+  normalUser = await User.create({
     name: "Normal User",
     email: "normal@example.com",
     password: "Password123",
@@ -66,6 +68,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 
   await StockMovement.deleteMany({});
+  await Notification.deleteMany({});
   await BloodStock.deleteMany({});
   await User.deleteMany({});
 });
@@ -79,6 +82,42 @@ afterAll(async () => {
 });
 
 describe("PATCH /api/v1/stocks/:bloodGroup/restock", () => {
+  it("alerts once when stock transitions into low stock", async () => {
+    await User.create({
+      name: "Inactive Stock Admin",
+      email: "inactive-stock-admin@example.com",
+      password: "Password123",
+      phone: "+919876543212",
+      role: "admin",
+      isActive: false,
+    });
+
+    await BloodStock.updateOne(
+      { bloodGroup: "O+" },
+      { $set: { units: 0, minimumUnits: 5 } }
+    );
+
+    await request(app)
+      .patch("/api/v1/stocks/O%2B/restock")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ unitsToAdd: 3 })
+      .expect(200);
+
+    await request(app)
+      .patch("/api/v1/stocks/O%2B/restock")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ unitsToAdd: 1 })
+      .expect(200);
+
+    const notifications = await Notification.find({
+      type: "STOCK_LOW",
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].recipient.toString()).toBe(adminUser._id.toString());
+    expect(await Notification.countDocuments({ recipient: normalUser._id })).toBe(0);
+  });
+
   it("should allow an admin to restock blood", async () => {
     const response = await request(app)
       .patch("/api/v1/stocks/O%2B/restock")
