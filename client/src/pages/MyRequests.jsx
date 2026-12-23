@@ -145,6 +145,11 @@ export default function MyRequests() {
           <div><dt>Requested</dt><dd>{requestDate(selected.createdAt)}</dd></div>
           <div><dt>Status</dt><dd>{label(selected.status)}</dd></div>
         </dl>
+        {selected.status === "REJECTED" && <section className={styles.rejectionReason} aria-labelledby="rejection-reason-title">
+          <h4 id="rejection-reason-title">Reason for rejection</h4>
+          <p>{selected.rejectionReason || "No rejection reason was recorded."}</p>
+          <small>Visible to the requester</small>
+        </section>}
         {cancelError && <p role="alert" className={styles.cancelError}>{cancelError}</p>}
         {cancellable(selected.status) && <div className={styles.drawerActions}>{confirming ? <>
           <p>Cancel this request? This action cannot be undone.</p>

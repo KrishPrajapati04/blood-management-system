@@ -101,27 +101,30 @@ describe("PATCH /api/v1/users/me", () => {
     expect(response.body.data.user.__v).toBeUndefined();
   });
 
-  it("updates phone and blood group", async () => {
+  it("updates name and phone", async () => {
     const response = await request(app)
       .patch("/api/v1/users/me")
       .set("Authorization", `Bearer ${userToken}`)
       .send({
+        name: "Updated Profile Name",
         phone: "+919999999999",
-        bloodGroup: "AB+",
       })
       .expect(200);
 
     expect(response.body.data.user.phone).toBe(
       "+919999999999"
     );
-    expect(response.body.data.user.bloodGroup).toBe("AB+");
+    expect(response.body.data.user.name).toBe(
+      "Updated Profile Name"
+    );
+    expect(response.body.data.user.bloodGroup).toBe("O+");
   });
 
-  it("rejects invalid blood groups and empty updates", async () => {
+  it("rejects invalid values and empty updates", async () => {
     await request(app)
       .patch("/api/v1/users/me")
       .set("Authorization", `Bearer ${userToken}`)
-      .send({ bloodGroup: "X+" })
+      .send({ phone: "invalid" })
       .expect(400);
 
     await request(app)
@@ -137,6 +140,7 @@ describe("PATCH /api/v1/users/me", () => {
       "isActive",
       "password",
       "email",
+      "bloodGroup",
       "lastLoginAt",
       "unknownField",
     ]) {
@@ -151,6 +155,17 @@ describe("PATCH /api/v1/users/me", () => {
     expect(unchanged.role).toBe("user");
     expect(unchanged.isActive).toBe(true);
     expect(unchanged.email).toBe(user.email);
+    expect(unchanged.bloodGroup).toBe(user.bloodGroup);
+
+    await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ name: "Must Not Apply", bloodGroup: "AB+" })
+      .expect(400);
+
+    const afterMixedPayload = await User.findById(user._id);
+    expect(afterMixedPayload.name).toBe(user.name);
+    expect(afterMixedPayload.bloodGroup).toBe(user.bloodGroup);
   });
 });
 

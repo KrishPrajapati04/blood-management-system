@@ -1,17 +1,17 @@
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { FiUser, FiShield, FiMail } from "react-icons/fi";
+import { FiUser, FiShield, FiMail, FiLock } from "react-icons/fi";
 import { useAuth } from "../context/useAuth";
-import { BLOOD_GROUPS } from "../features/requests/options";
 import { updateProfile } from "../services/profileService";
 import styles from "./Profile.module.css";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters long").max(80, "Name cannot exceed 80 characters"),
   phone: z.string().trim().regex(/^\+?[0-9()\-\s]{7,20}$/, "Please provide a valid phone number"),
-  bloodGroup: z.union([z.enum(BLOOD_GROUPS), z.literal("")]),
 });
-const fields = user => ({ name: user.name || "", phone: user.phone || "", bloodGroup: user.bloodGroup || "" });
+const fields = user => ({ name: user.name?.trim() || "", phone: user.phone?.trim() || "" });
+const nameSchema = schema.pick({ name: true });
+const phoneSchema = schema.pick({ phone: true });
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
@@ -22,13 +22,22 @@ export default function Profile() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
-  const isDirty = Object.keys(baseline).some(key => values[key] !== baseline[key]);
+  const validation = schema.safeParse(values);
+  const normalized = validation.success ? validation.data : null;
+  const isDirty = normalized
+    ? Object.keys(baseline).some(key => normalized[key] !== baseline[key])
+    : Object.keys(baseline).some(key => values[key] !== baseline[key]);
   const initials = (user.name || user.email || "B").trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("");
 
   function change(event) {
     const { name, value } = event.target;
-    setValues(current => ({ ...current, [name]: value }));
-    setErrors(current => ({ ...current, [name]: undefined }));
+    const next = { ...values, [name]: value };
+    const fieldResult = (name === "name" ? nameSchema : phoneSchema).safeParse({ [name]: value });
+    setValues(next);
+    setErrors(current => ({
+      ...current,
+      [name]: fieldResult.success ? undefined : fieldResult.error.issues[0]?.message,
+    }));
     setSaved(false);
   }
   function cancel() { if (savingRef.current || !isDirty) return; setValues(baseline); setErrors({}); setSaveError(""); setSaved(false); }
@@ -40,7 +49,7 @@ export default function Profile() {
       setErrors(Object.fromEntries(result.error.issues.map(issue => [issue.path[0], issue.message])));
       return;
     }
-    const changed = Object.fromEntries(Object.entries(result.data).filter(([key, value]) => value !== baseline[key] && !(key === "bloodGroup" && !value)));
+    const changed = Object.fromEntries(Object.entries(result.data).filter(([key, value]) => value !== baseline[key]));
     if (!Object.keys(changed).length) return;
     savingRef.current = true;
     setSaving(true);
@@ -76,12 +85,18 @@ export default function Profile() {
           <div className={styles.formGrid}>
             <label className={styles.field}>Full name<input name="name" autoComplete="name" value={values.name} onChange={change} aria-invalid={!!errors.name} aria-describedby={errors.name ? "profile-name-error" : undefined} />{errors.name && <span id="profile-name-error" className={styles.error}>{errors.name}</span>}</label>
             <label className={styles.field}>Phone number<input name="phone" type="tel" autoComplete="tel" value={values.phone} onChange={change} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "profile-phone-error" : undefined} />{errors.phone && <span id="profile-phone-error" className={styles.error}>{errors.phone}</span>}</label>
-            <label className={styles.field}>Blood group<select name="bloodGroup" value={values.bloodGroup} onChange={change} aria-invalid={!!errors.bloodGroup} aria-describedby={errors.bloodGroup ? "profile-blood-error" : undefined}><option value="">Select blood group</option>{BLOOD_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}</select>{errors.bloodGroup && <span id="profile-blood-error" className={styles.error}>{errors.bloodGroup}</span>}</label>
           </div>
-          <div className={styles.readOnly}><FiMail aria-hidden="true" /><div><strong>Email address</strong><span>{user.email || "—"}</span><small>Contact support to change your email address.</small></div></div>
+          <section className={styles.accountInfo} aria-labelledby="account-info-title">
+            <h3 id="account-info-title">Account information</h3>
+            <p>Blood group and email cannot currently be edited.</p>
+            <div className={styles.accountGrid}>
+              <label className={styles.field}>Blood group<div className={styles.readOnlyField}><input value={user.bloodGroup || "—"} readOnly aria-label="Blood group" /><FiLock aria-hidden="true" /></div></label>
+              <div className={styles.readOnly}><FiMail aria-hidden="true" /><div><strong>Email address</strong><span>{user.email || "—"}</span></div></div>
+            </div>
+          </section>
           {saveError && <p className={styles.saveError} role="alert">{saveError}</p>}
           {saved && <p className={styles.success} role="status">Your profile has been updated.</p>}
-          <div className={styles.actions}><button type="button" className={styles.cancel} onClick={cancel} disabled={!isDirty || saving}>Cancel</button><button type="submit" className={styles.save} disabled={!isDirty || saving}>{saving ? "Saving..." : "Save changes"}</button></div>
+          <div className={styles.actions}><button type="button" className={styles.cancel} onClick={cancel} disabled={!isDirty || saving}>Cancel</button><button type="submit" className={styles.save} disabled={!isDirty || !validation.success || saving}>{saving ? "Saving..." : "Save changes"}</button></div>
         </form>
       </section>
     </div>

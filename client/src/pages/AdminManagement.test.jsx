@@ -81,7 +81,7 @@ it("requires a rejection reason and sends only the backend field", async () => {
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm reject" }));
   expect(await within(dialog).findByText(/between 3 and 500/)).toBeTruthy();
   expect(rejectBloodRequest).not.toHaveBeenCalled();
-  fireEvent.change(within(dialog).getByRole("textbox", { name: "Rejection reason" }), { target: { value: "  No matching stock  " } });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: /Rejection reason/ }), { target: { value: "  No matching stock  " } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm reject" }));
   await waitFor(() => expect(rejectBloodRequest).toHaveBeenCalledWith("request-one", "No matching stock"));
 });

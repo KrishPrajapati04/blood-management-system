@@ -56,6 +56,23 @@ it("confirms cancellation and refreshes requests", async () => {
   await waitFor(() => expect(getMyRequests).toHaveBeenCalledTimes(2));
 });
 
+it("shows a rejection reason and an older-record fallback in request details", async () => {
+  const rejected = { ...one, status: "REJECTED", rejectionReason: "A longer reason that should wrap safely inside the drawer." };
+  getMyRequests.mockResolvedValue(result([rejected]));
+  open("/my-requests");
+  fireEvent.click(await screen.findByRole("button", { name: "View details" }));
+  expect(screen.getByRole("heading", { name: "Reason for rejection" })).toBeTruthy();
+  expect(screen.getByText(rejected.rejectionReason)).toBeTruthy();
+  expect(screen.getByText("Visible to the requester")).toBeTruthy();
+});
+
+it("shows the older-record fallback when a rejected request has no reason", async () => {
+  getMyRequests.mockResolvedValue(result([{ ...one, status: "REJECTED" }]));
+  open("/my-requests");
+  fireEvent.click(await screen.findByRole("button", { name: "View details" }));
+  expect(screen.getByText("No rejection reason was recorded.")).toBeTruthy();
+});
+
 it("shows a retryable loading error", async () => {
   getMyRequests.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(result([]));
   open("/my-requests");

@@ -23,10 +23,14 @@ const escapeRegex = (value) =>
 
 export const updateMyProfile = async (req, res, next) => {
   try {
+    const updates = {};
+    if ("name" in req.validatedBody) updates.name = req.validatedBody.name;
+    if ("phone" in req.validatedBody) updates.phone = req.validatedBody.phone;
+
     const user = await User.findByIdAndUpdate(
       req.user._id,
       {
-        $set: req.validatedBody,
+        $set: updates,
       },
       {
         returnDocument: "after",

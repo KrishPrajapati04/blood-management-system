@@ -17,11 +17,13 @@ import app from "../app.js";
 import User from "../models/User.js";
 import BloodRequest from "../models/BloodRequest.js";
 import BloodStock from "../models/BloodStock.js";
+import Notification from "../models/Notification.js";
 
 import generateAccessToken from "../utils/generateToken.js";
 
 let mongoServer;
 let normalUser;
+let admin;
 let userToken;
 let adminToken;
 
@@ -70,7 +72,7 @@ beforeEach(async () => {
     bloodGroup: "O+",
   });
 
-  const admin = await User.create({
+  admin = await User.create({
     name: "Request Admin",
     email: "requestadmin@example.com",
     password: "Password123",
@@ -96,6 +98,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await BloodRequest.deleteMany({});
   await BloodStock.deleteMany({});
+  await Notification.deleteMany({});
   await User.deleteMany({});
 });
 
@@ -108,6 +111,57 @@ afterAll(async () => {
 });
 
 describe("POST /api/v1/requests", () => {
+  it("notifies active administrators about submitted requests", async () => {
+    await User.create({
+      name: "Inactive Request Admin",
+      email: "inactive-request-admin@example.com",
+      password: "Password123",
+      phone: "+919876543213",
+      role: "admin",
+      isActive: false,
+    });
+
+    await User.create({
+      name: "Second Request Admin",
+      email: "second-request-admin@example.com",
+      password: "Password123",
+      phone: "+919876543214",
+      role: "admin",
+    });
+
+    const response = await request(app)
+      .post("/api/v1/requests")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ ...validBody(), urgency: "NORMAL" })
+      .expect(201);
+
+    const notifications = await Notification.find({
+      type: "REQUEST_SUBMITTED",
+    });
+
+    expect(notifications).toHaveLength(2);
+    expect(notifications.map(item => item.recipient.toString()).sort()).toEqual(
+      [admin._id.toString(), (await User.findOne({ email: "second-request-admin@example.com" }))._id.toString()].sort()
+    );
+    expect(notifications.every(item => item.relatedRequest.toString() === response.body.data.request._id)).toBe(true);
+    expect(await Notification.countDocuments({ recipient: normalUser._id })).toBe(0);
+  });
+
+  it("uses a distinct urgent request notification", async () => {
+    await request(app)
+      .post("/api/v1/requests")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send(validBody())
+      .expect(201);
+
+    const notifications = await Notification.find({
+      type: "URGENT_REQUEST_SUBMITTED",
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].recipient.toString()).toBe(admin._id.toString());
+  });
+
   it("should allow a normal user to create a blood request", async () => {
     const response = await request(app)
       .post("/api/v1/requests")

@@ -18,6 +18,7 @@ import User from "../models/User.js";
 import BloodRequest from "../models/BloodRequest.js";
 import BloodStock from "../models/BloodStock.js";
 import StockMovement from "../models/StockMovement.js";
+import Notification from "../models/Notification.js";
 
 import generateAccessToken from "../utils/generateToken.js";
 
@@ -111,6 +112,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await StockMovement.deleteMany({});
+  await Notification.deleteMany({});
   await BloodRequest.deleteMany({});
   await BloodStock.deleteMany({});
   await User.deleteMany({});
@@ -149,6 +151,15 @@ describe(
       expect(
         response.body.data.request.cancelledAt
       ).not.toBeNull();
+
+      const notifications = await Notification.find({
+        type: "REQUEST_CANCELLED",
+      });
+
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0].recipient.toString()).toBe(admin._id.toString());
+      expect(notifications[0].relatedRequest.toString()).toBe(pendingRequest._id.toString());
+      expect(await Notification.countDocuments({ recipient: user._id })).toBe(0);
 
       expect(
         response.body.data.request

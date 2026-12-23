@@ -3,6 +3,9 @@ import mongoose from "mongoose";
 import BloodStock from "../models/BloodStock.js";
 import { BLOOD_GROUPS } from "../constants/bloodGroups.js";
 import StockMovement from "../models/StockMovement.js";
+import {
+  createStockShortageNotifications,
+} from "../utils/adminNotifications.js";
 
 export const getAllBloodStock = async (req, res, next) => {
   try {
@@ -51,6 +54,11 @@ export const restockBloodStock = async (req, res, next) => {
     let movement;
 
     await session.withTransaction(async () => {
+      const previousStock =
+        await BloodStock.findOne({
+          bloodGroup,
+        }).session(session);
+
       updatedStock = await BloodStock.findOneAndUpdate(
         {
           bloodGroup,
@@ -99,6 +107,12 @@ export const restockBloodStock = async (req, res, next) => {
         );
 
       movement = createdMovements[0];
+
+      await createStockShortageNotifications(
+        previousStock,
+        updatedStock,
+        session
+      );
     });
 
     return res.status(200).json({
@@ -135,6 +149,11 @@ export const updateMinimumUnits = async (req, res, next) => {
       });
     }
 
+    const previousStock =
+      await BloodStock.findOne({
+        bloodGroup,
+      });
+
     const stock = await BloodStock.findOneAndUpdate(
       {
         bloodGroup,
@@ -157,6 +176,11 @@ export const updateMinimumUnits = async (req, res, next) => {
         message: "Blood stock record not found",
       });
     }
+
+    await createStockShortageNotifications(
+      previousStock,
+      stock
+    );
 
     return res.status(200).json({
       success: true,

@@ -204,6 +204,51 @@ describe("GET /api/v1/requests/my", () => {
     );
   });
 
+  it("returns a rejected request's visible reason without private admin notes", async () => {
+    const rejected = await BloodRequest.create({
+      requester: user._id,
+      patientName: "Rejected Patient",
+      bloodGroup: "O+",
+      unitsRequested: 2,
+      urgency: "NORMAL",
+      hospitalName: "Rejected Hospital",
+      neededBy: futureDate(),
+      status: "REJECTED",
+      adminNote: "The requested blood type is not available.",
+    });
+
+    await BloodRequest.create({
+      requester: user._id,
+      patientName: "Private Note Patient",
+      bloodGroup: "A+",
+      unitsRequested: 1,
+      urgency: "NORMAL",
+      hospitalName: "Private Hospital",
+      neededBy: futureDate(),
+      status: "APPROVED",
+      adminNote: "Private administrative note.",
+    });
+
+    const response = await request(app)
+      .get("/api/v1/requests/my")
+      .set("Authorization", `Bearer ${userToken}`)
+      .expect(200);
+
+    const rejectedResponse = response.body.data.requests.find(
+      item => item._id === rejected._id.toString()
+    );
+    const approvedResponse = response.body.data.requests.find(
+      item => item.patientName === "Private Note Patient"
+    );
+
+    expect(rejectedResponse.rejectionReason).toBe(
+      "The requested blood type is not available."
+    );
+    expect(rejectedResponse.adminNote).toBeUndefined();
+    expect(approvedResponse.adminNote).toBeUndefined();
+    expect(approvedResponse.rejectionReason).toBeUndefined();
+  });
+
   it("should allow another user to see only their own requests", async () => {
     const response = await request(app)
       .get("/api/v1/requests/my")

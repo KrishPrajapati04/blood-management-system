@@ -18,9 +18,16 @@
 .request_approved { background: #e4f3f8; color: #28617e; }
 .request_rejected { background: #fce9ec; color: #993b4c; }
 .request_fulfilled { background: #e2f4ed; color: #176950; }
+.request_submitted { background: #e7f1f8; color: #356b8d; }
+.urgent_request_submitted { background: #fff0e3; color: #9a5a13; }
+.request_cancelled { background: #fce9ec; color: #993b4c; }
+.stock_low { background: #fff4df; color: #97631c; }
+.stock_out { background: #fce9ec; color: #b91c1c; }
 .content { flex: 1; min-width: 0; }
 .titleRow { display: flex; align-items: center; gap: 9px; }
 .titleRow h3 { margin: 0; font: 700 15px/1.4 var(--auth-font-heading); }
+.titleRow a { color: inherit; text-decoration: none; }
+.titleRow a:hover h3 { color: var(--auth-cranberry); }
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--auth-cranberry); }
 .content p { margin: 5px 0 8px; color: #566376; font-size: 13px; line-height: 1.5; }
 .content time { color: #8590a0; font-size: 12px; }

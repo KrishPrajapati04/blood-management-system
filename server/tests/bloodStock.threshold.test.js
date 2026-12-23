@@ -15,6 +15,7 @@ import {
 import app from "../app.js";
 import User from "../models/User.js";
 import BloodStock from "../models/BloodStock.js";
+import Notification from "../models/Notification.js";
 import generateAccessToken from "../utils/generateToken.js";
 import { seedBloodStockRecords } from "../utils/seedBloodStockRecords.js";
 
@@ -59,6 +60,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await BloodStock.deleteMany({});
+  await Notification.deleteMany({});
   await User.deleteMany({});
 });
 
@@ -73,6 +75,26 @@ afterAll(async () => {
 describe(
   "PATCH /api/v1/stocks/:bloodGroup/minimum-units",
   () => {
+    it("alerts administrators when a threshold change creates low stock", async () => {
+      await BloodStock.updateOne(
+        { bloodGroup: "O+" },
+        { $set: { units: 8 } }
+      );
+
+      await request(app)
+        .patch("/api/v1/stocks/O%2B/minimum-units")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ minimumUnits: 10 })
+        .expect(200);
+
+      const notifications = await Notification.find({
+        type: "STOCK_LOW",
+      });
+
+      expect(notifications).toHaveLength(1);
+      expect(notifications[0].recipient.toString()).toBe(adminUser._id.toString());
+    });
+
     it("should allow an admin to update minimum units", async () => {
       const response = await request(app)
         .patch("/api/v1/stocks/O%2B/minimum-units")

@@ -12,7 +12,10 @@ vi.mock("../services/notificationService", () => ({
   getNotifications: vi.fn(), getUnreadCount: vi.fn(), markNotificationRead: vi.fn(), markAllNotificationsRead: vi.fn(),
 }));
 vi.mock("../services/profileService", () => ({ updateProfile: vi.fn() }));
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  getUnreadCount.mockResolvedValue(0);
+});
 afterEach(cleanup);
 
 const item = { _id: "one", type: "REQUEST_APPROVED", title: "Request approved", message: "Your request was approved.", isRead: false, createdAt: "2026-12-10" };
@@ -35,11 +38,35 @@ it("filters and marks notifications as read while synchronizing the bell", async
 
 it("marks all notifications as read and refreshes the list", async () => {
   getNotifications.mockResolvedValue(listing());
+  getUnreadCount.mockResolvedValue(3);
   markAllNotificationsRead.mockResolvedValue(3);
-  render(<Notifications />);
+  render(<MemoryRouter><AuthContext.Provider value={{ user: { id: "user", name: "Test Person", role: "user" } }}><Notifications /></AuthContext.Provider></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: "Mark all as read" }));
   await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(getNotifications).toHaveBeenCalledTimes(2));
+});
+
+it("uses administrator headings and links request and inventory notifications", async () => {
+  getUnreadCount.mockResolvedValue(2);
+  getNotifications.mockResolvedValue(listing([
+    { ...item, _id: "urgent", type: "URGENT_REQUEST_SUBMITTED", title: "Urgent request" },
+    { ...item, _id: "stock", type: "STOCK_OUT", title: "Out of stock" },
+  ]));
+
+  render(<MemoryRouter><AuthContext.Provider value={{ user: { id: "admin", role: "admin" } }}><Notifications /></AuthContext.Provider></MemoryRouter>);
+
+  expect(await screen.findByRole("heading", { name: "Administrator notifications" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Urgent request" }).getAttribute("href")).toBe("/admin/requests");
+  expect(screen.getByRole("link", { name: "Out of stock" }).getAttribute("href")).toBe("/admin/stocks");
+});
+
+it("disables mark all when there are no unread notifications", async () => {
+  getNotifications.mockResolvedValue(listing([]));
+  getUnreadCount.mockResolvedValue(0);
+  render(<MemoryRouter><AuthContext.Provider value={{ user: { id: "user", role: "user" } }}><Notifications /></AuthContext.Provider></MemoryRouter>);
+
+  await screen.findByText("No notifications yet");
+  expect(screen.getByRole("button", { name: "Mark all as read" }).disabled).toBe(true);
 });
 
 it("validates profile fields and updates AuthContext with the saved user", async () => {
@@ -48,16 +75,19 @@ it("validates profile fields and updates AuthContext with the saved user", async
   updateProfile.mockResolvedValue({ ...user, name: "New Person" });
   render(<AuthContext.Provider value={{ user, updateUser }}><Profile /></AuthContext.Provider>);
   fireEvent.change(screen.getByRole("textbox", { name: /Full name/ }), { target: { value: "N" } });
+  expect(screen.getByRole("button", { name: "Save changes" }).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("Name must be at least 2 characters long")).toBeTruthy();
   expect(updateProfile).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByRole("textbox", { name: /Full name/ }), { target: { value: "New Person" } });
+  fireEvent.change(screen.getByRole("textbox", { name: /Full name/ }), { target: { value: "  New Person  " } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: "New Person" }));
   expect(updateUser).toHaveBeenCalledWith(expect.objectContaining({ name: "New Person" }));
   expect(await screen.findByRole("status")).toHaveProperty("textContent", "Your profile has been updated.");
   expect(screen.getByRole("button", { name: "Save changes" }).disabled).toBe(true);
   expect(screen.getByRole("button", { name: "Cancel" }).disabled).toBe(true);
+  expect(screen.getByRole("textbox", { name: "Blood group" })).toHaveProperty("readOnly", true);
+  expect(screen.getByText("Blood group and email cannot currently be edited.")).toBeTruthy();
   fireEvent.change(screen.getByRole("textbox", { name: /Full name/ }), { target: { value: "Newest Person" } });
   expect(screen.queryByText("Your profile has been updated.")).toBeNull();
   expect(screen.getByRole("button", { name: "Save changes" }).disabled).toBe(false);
