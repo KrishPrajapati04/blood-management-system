@@ -1,0 +1,16 @@
+.shell { --side: 256px; min-height: 100dvh; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); background: #f6f7f9; color: var(--auth-ink); font-family: var(--auth-font-body); transition: grid-template-columns 220ms ease; }
+.collapsed { --side: 76px; }
+.sidebar { position: sticky; top: 0; height: 100dvh; min-width: 0; z-index: 20; }
+.workspace { min-width: 0; }
+.content { min-width: 0; padding: clamp(20px, 3vw, 40px); animation: enter 220ms ease both; }
+.backdrop { display: none; }
+@keyframes enter { from { opacity: .6; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .sidebar { position: fixed; width: min(290px, calc(100vw - 48px)); left: 0; top: 0; transform: translateX(-105%); transition: transform 240ms ease; }
+  .sidebar.open { transform: translateX(0); }
+  .backdrop { display: block; position: fixed; inset: 0; z-index: 19; border: 0; background: rgb(20 12 19 / 56%); }
+  .content { padding: 20px; }
+}
+@media (max-width: 400px) { .content { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { .shell, .sidebar, .content { transition: none; animation: none; } }
